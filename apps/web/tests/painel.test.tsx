@@ -140,6 +140,15 @@ describe('cada papel vai para a sua área', () => {
     expect((await abrir('/painel/escola')).state.location.pathname).toBe('/login');
   });
 
+  it('o menu da Cantina tem as 8 seções, e o link do e-mail abre a ficha do aluno', async () => {
+    usuarioAtual = usuario('ADMIN');
+    const r = await abrir('/painel/cantina/alunos/7?aba=acoes');
+    expect(r.state.location.pathname).toBe('/painel/cantina/alunos/7');
+    const menu = screen.getByRole('navigation', { name: 'Menu da cantina' });
+    const nomes = [...menu.querySelectorAll('a[aria-label]')].map((a) => a.getAttribute('aria-label'));
+    expect(nomes).toEqual(['Início', 'Vendas', 'Produtos', 'Estoque', 'Alunos', 'Relatórios', 'Equipe', 'Configurações', 'Abrir caixa']);
+  });
+
   it('o menu da Diretoria tem as 6 seções do canvas', async () => {
     usuarioAtual = usuario('ESCOLA');
     await abrir('/painel/escola');

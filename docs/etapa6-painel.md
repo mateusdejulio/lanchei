@@ -163,7 +163,7 @@ painel/
 
 A etapa foi dividida em três partes, cada uma com parada para conferência:
 - **6A (✅ pronta):** layout responsivo, início da Cantina, Diretoria (início, alunos, novo aluno, ficha com todas as abas, emissão e impressão da carteirinha) e o histórico compartilhado com exportação.
-- **6B:** o resto da Cantina (vendas, produtos, estoque, alunos com ajuste e encerramento, relatórios, equipe, configurações, `CampoDinheiro`).
+- **6B (✅ pronta):** o resto da Cantina (vendas, produtos, estoque, alunos com ajuste e encerramento, relatórios, equipe, configurações, `CampoDinheiro`).
 - **6C:** o resto da Diretoria (importar planilha, turmas, carteirinhas em lote, equipe, dados da escola) e a Plataforma.
 
 Até a sua parte chegar, as seções do menu mostram "em breve".
@@ -181,3 +181,15 @@ Até a sua parte chegar, as seções do menu mostram "em breve".
 - **Conferido de ponta a ponta:** a carteirinha emitida no painel foi impressa (pré-visualização num Edge sem tela), o QR da tela foi lido pelo ZXing e o caixa identificou o aluno.
 - **Foto:** `<input type="file">` (no celular, oferece câmera ou galeria); o servidor recorta em quadrado. O cliente HTTP do `packages/shared` passou a aceitar `FormData`.
 - **Dados de demonstração:** o `db:demo` cria também os 5 colegas da lista do canvas, cada um com uma pendência. Rodar de novo numa escola de demonstração já existente só completa os que faltam.
+
+### Decisões da 6B
+- **Visual:** as telas da Cantina não estão no canvas e seguem os mesmos tokens e peças da 6A (`painel/ui.tsx`): tabela no computador, cartões no celular, filtros em uma linha acima da lista.
+- **`CampoDinheiro` com texto livre** (e não a digitação "de maquininha" do caixa): no painel a pessoa também cola valores ("R$ 1.234,56", "12.50") e corrige no meio do número. A conversão é por `textoParaCentavos()` (só dígitos, nunca `parseFloat`). O erro (valor inválido ou fora dos limites) aparece só ao sair do campo, e ao sair o texto é normalizado ("12,5" → "12,50").
+- **Vendas:** filtros na URL, com padrão "hoje". O detalhe abre por cima da lista, com "Estornar" para pedido de qualquer data. "Devolver ao estoque" vem desligado, como no caixa (lanche comido não volta).
+- **Venda manual:** a data e a hora são lidas **no relógio da escola** (`dataHoraNaEscolaParaISO` no `packages/shared`, que trata horário de verão) e vão em UTC para a API. A `Idempotency-Key` é a mesma enquanto a venda não muda: se a conexão cair depois de gravar, reenviar devolve o mesmo pedido. Se a pessoa mudar aluno, item, data ou observação, é outra venda e a chave é nova.
+- **Estoque:** o modal de lançamento (entrada, perda, contagem) é o mesmo no início e na tela de Estoque, com a prévia de quanto vai ficar. Perda maior que o estoque é bloqueada na tela, que sugere a contagem.
+- **Ficha do aluno na Cantina:** abas "Histórico" (o mesmo componente da Diretoria) e "Ações da cantina". O ajuste tem confirmação dupla (preencher → conferir saldo antes/depois → confirmar). Com o aluno encerrado, só aceita débito. O encerramento pede a forma do reembolso só quando há saldo, e a confirmação digitando o nome ignora acentos, maiúsculas e espaços (o objetivo é a pessoa ler o nome, não acertar a grafia).
+- **E-mail "solicitação de encerramento":** o link passou a abrir a ficha já em `?aba=acoes`.
+- **Relatórios:** gráfico de barras horizontais feito com CSS (uma série, uma cor, sem biblioteca), com no máximo 15 barras e o valor escrito ao lado. A tabela embaixo tem todas as linhas e o total. "Baixar CSV" usa `?formato=csv` da API; o CSV de saldos é auditado (`SALDOS_EXPORTAR`) e a tela avisa.
+- **Equipe:** convidar (nome, e-mail, papel Operador/Administrador), editar e desativar. A pessoa não pode mudar o próprio papel nem se desativar (a API também barra).
+- **Configurações:** a volta do OAuth do Mercado Pago (`?mp=conectado` ou `?mp=erro&motivo=`) vira mensagem em português, e a URL é limpa para recarregar não repetir a mensagem. Mínimo e máximo de depósito usam o `CampoDinheiro` com os limites da API (R$ 1,00 a R$ 5.000,00).

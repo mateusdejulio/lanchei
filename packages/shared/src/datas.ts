@@ -50,6 +50,43 @@ export const hojeISO = (fuso = FUSO_PADRAO, agora = new Date()) => dataISO(agora
 /** Primeiro dia do mês de hoje (padrão do filtro "período" no painel). */
 export const inicioDoMesISO = (fuso = FUSO_PADRAO, agora = new Date()) => `${hojeISO(fuso, agora).slice(0, 8)}01`;
 
+/** Instante → "AAAA-MM-DDTHH:MM" no fuso da escola (valor de um <input type="datetime-local">). */
+export function dataHoraLocalISO(d: Entrada, fuso = FUSO_PADRAO): string {
+  const partes = formatador(fuso, {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(comoData(d));
+  const v = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? '';
+  return `${v('year')}-${v('month')}-${v('day')}T${v('hour')}:${v('minute')}`;
+}
+
+/** Diferença, em minutos, entre o relógio do fuso e o UTC naquele instante (São Paulo: -180). */
+function deslocamentoMinutos(instante: number, fuso: string): number {
+  const [data, hora] = dataHoraLocalISO(new Date(instante), fuso).split('T') as [string, string];
+  const [a, m, d] = data.split('-').map(Number) as [number, number, number];
+  const [h, min] = hora.split(':').map(Number) as [number, number];
+  // Segundos ficam de fora da comparação: os fusos do Brasil são de horas inteiras.
+  return Math.round((Date.UTC(a, m - 1, d, h, min) - Math.floor(instante / 60_000) * 60_000) / 60_000);
+}
+
+/**
+ * "AAAA-MM-DDTHH:MM" lido no relógio DA ESCOLA → ISO 8601 em UTC ("...Z").
+ * Ex.: a venda manual "aconteceu às 12:30" no horário da escola, mesmo que o
+ * computador da cantina esteja com outro fuso configurado.
+ * Devolve null se o texto não for uma data e hora válida.
+ */
+export function dataHoraNaEscolaParaISO(texto: string, fuso = FUSO_PADRAO): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(texto);
+  if (!m) return null;
+  const [a, mes, d, h, min] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const comoUtc = Date.UTC(a, mes - 1, d, h, min);
+  if (new Date(comoUtc).getUTCDate() !== d || h > 23 || min > 59) return null; // 31/02, 25:00...
+  // 1ª estimativa com o deslocamento daquele instante; a 2ª corrige quando a
+  // estimativa caiu do outro lado de uma mudança de horário de verão.
+  let instante = comoUtc - deslocamentoMinutos(comoUtc, fuso) * 60_000;
+  instante = comoUtc - deslocamentoMinutos(instante, fuso) * 60_000;
+  return new Date(instante).toISOString();
+}
+
 /**
  * Segundos que faltam até um instante (contagem regressiva do Pix).
  * Nunca negativo; o arredondamento para cima evita mostrar "0:00" um segundo antes da hora.

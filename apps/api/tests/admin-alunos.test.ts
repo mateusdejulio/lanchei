@@ -151,7 +151,10 @@ describe('lista, pendências e ficha', () => {
     const r = await diretoria.post(`/v1/admin/alunos/${a.aluno.id}/solicitar-encerramento`, { motivo: 'Transferido de escola' });
     expect(r.status).toBe(202);
     await aguardarEmailsPendentes();
-    expect(emailsPara(escola.adminEmail).at(-1)!.texto).toContain('Transferido de escola');
+    const email = emailsPara(escola.adminEmail).at(-1)!;
+    expect(email.texto).toContain('Transferido de escola');
+    // O link abre a ficha do aluno no painel da Cantina, já em "Ações da cantina".
+    expect(email.texto).toContain(`/painel/cantina/alunos/${a.aluno.id}?aba=acoes`);
     expect(emailsPara(escola.operadorEmail)).toHaveLength(0);
   });
 });

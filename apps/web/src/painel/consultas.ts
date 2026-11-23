@@ -4,6 +4,15 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   FUSO_PADRAO,
   type AlunoNaLista,
+  type CategoriaAdmin,
+  type DetalhePedido,
+  type ItemEstoque,
+  type MembroEquipe,
+  type MovimentoEstoque,
+  type PedidoNaLista,
+  type ProdutoAdmin,
+  type StatusMercadoPago,
+  type StatusPedido,
   type DadosEscola,
   type FichaAlunoBase,
   type FichaAlunoEscola,
@@ -88,3 +97,65 @@ export const useExtrato = (alunoId: number, f: FiltrosExtrato) =>
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+
+// ------------------------------------------------------------ Cantina (6B)
+
+export const chavesCantina = {
+  pedidos: ['admin', 'pedidos'] as const,
+  pedido: (id: number) => ['admin', 'pedido', id] as const,
+  categorias: ['admin', 'categorias'] as const,
+  produtos: ['admin', 'produtos'] as const,
+  equipe: ['admin', 'equipe'] as const,
+  movimentos: ['admin', 'movimentos'] as const,
+  relatorio: ['admin', 'relatorio'] as const,
+  mercadoPago: ['admin', 'mercadopago'] as const,
+};
+
+export interface FiltrosPedidos {
+  de?: string | undefined;
+  ate?: string | undefined;
+  status?: StatusPedido | undefined;
+  alunoId?: number | undefined;
+  operadorId?: number | undefined;
+}
+
+export const usePedidos = (f: FiltrosPedidos) =>
+  useInfiniteQuery({
+    queryKey: [...chavesCantina.pedidos, f],
+    queryFn: ({ pageParam, signal }) =>
+      api.get<Pagina<PedidoNaLista>>('/v1/admin/pedidos', { query: { ...f, cursor: pageParam, limite: 50 }, signal }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (ultima) => ultima.proximoCursor ?? undefined,
+  });
+
+export const usePedido = (id: number | null) =>
+  useQuery({
+    queryKey: chavesCantina.pedido(id ?? 0),
+    queryFn: () => api.get<{ pedido: DetalhePedido }>(`/v1/admin/pedidos/${id}`),
+    enabled: id !== null,
+  });
+
+export const useCategorias = () =>
+  useQuery({ queryKey: chavesCantina.categorias, queryFn: () => api.get<{ itens: CategoriaAdmin[] }>('/v1/admin/categorias') });
+
+/** Todos os produtos (ativos e inativos); a tela filtra. */
+export const useProdutos = () =>
+  useQuery({ queryKey: chavesCantina.produtos, queryFn: () => api.get<{ itens: ProdutoAdmin[] }>('/v1/admin/produtos') });
+
+export const useEquipe = () =>
+  useQuery({ queryKey: chavesCantina.equipe, queryFn: () => api.get<{ itens: MembroEquipe[] }>('/v1/admin/usuarios') });
+
+/** Estoque atual (mesma rota do caixa; o ADMIN também tem acesso). */
+export const useEstoquePainel = () => useQuery({ queryKey: ['estoque'], queryFn: () => api.get<{ itens: ItemEstoque[] }>('/v1/estoque') });
+
+export const useMovimentos = (produtoId: number | undefined) =>
+  useInfiniteQuery({
+    queryKey: [...chavesCantina.movimentos, produtoId ?? 'todos'],
+    queryFn: ({ pageParam, signal }) =>
+      api.get<Pagina<MovimentoEstoque>>('/v1/estoque/movimentos', { query: { produtoId, cursor: pageParam, limite: 50 }, signal }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (ultima) => ultima.proximoCursor ?? undefined,
+  });
+
+export const useStatusMercadoPago = () =>
+  useQuery({ queryKey: chavesCantina.mercadoPago, queryFn: () => api.get<StatusMercadoPago>('/v1/admin/mercadopago/status') });

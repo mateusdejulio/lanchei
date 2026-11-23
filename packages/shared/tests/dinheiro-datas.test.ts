@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { centavosParaTexto, digitosParaCentavos, formatarCentavos, textoParaCentavos } from '../src/dinheiro';
-import { dataISO, formatarContagem, formatarData, formatarDataHoraCurta, formatarHora, hojeISO, inicioDoMesISO, segundosAte } from '../src/datas';
+import { dataHoraLocalISO, dataHoraNaEscolaParaISO, dataISO, formatarContagem, formatarData, formatarDataHoraCurta, formatarHora, hojeISO, inicioDoMesISO, segundosAte } from '../src/datas';
 
 describe('dinheiro (centavos inteiros, nunca float)', () => {
   it('formata em reais', () => {
@@ -60,5 +60,19 @@ describe('datas no fuso da escola', () => {
     expect(segundosAte('2026-11-05T11:00:00.000Z', agora)).toBe(0); // nunca negativo
     expect(formatarContagem(754)).toBe('12:34');
     expect(formatarContagem(5)).toBe('0:05');
+  });
+
+  it('data e hora "no relógio da escola" → ISO em UTC (venda manual), e a volta', () => {
+    expect(dataHoraNaEscolaParaISO('2026-11-05T12:30')).toBe('2026-11-05T15:30:00.000Z'); // São Paulo, -03:00
+    expect(dataHoraNaEscolaParaISO('2026-11-05T12:30', 'America/Manaus')).toBe('2026-11-05T16:30:00.000Z'); // -04:00
+    // Fuso com horário de verão: o deslocamento muda conforme a data.
+    expect(dataHoraNaEscolaParaISO('2026-01-15T12:30', 'America/New_York')).toBe('2026-01-15T17:30:00.000Z');
+    expect(dataHoraNaEscolaParaISO('2026-07-15T12:30', 'America/New_York')).toBe('2026-07-15T16:30:00.000Z');
+    // Virada do dia: 22:00 em SP já é o dia seguinte em UTC.
+    expect(dataHoraNaEscolaParaISO('2026-11-30T22:00')).toBe('2026-12-01T01:00:00.000Z');
+    expect(dataHoraLocalISO('2026-12-01T01:00:00.000Z')).toBe('2026-11-30T22:00');
+    for (const invalido of ['', '2026-02-31T10:00', '2026-11-05T25:00', '2026-11-05 12:30']) {
+      expect(dataHoraNaEscolaParaISO(invalido)).toBeNull();
+    }
   });
 });

@@ -4,6 +4,11 @@ import {
   formatarCentavos,
   TEXTOS_RECUSA,
   type AlunoNaLista,
+  type FormaReembolso,
+  type ModoIdentificacao,
+  type PapelEquipe,
+  type StatusPedido,
+  type TipoMovimentoEstoque,
   type LinhaExtrato,
   type MotivoRecusa,
   type StatusAluno,
@@ -100,4 +105,45 @@ export function descricaoDoExtrato(l: Pick<LinhaExtrato, 'tipo' | 'descricao' | 
   if (l.tipo === 'COMPRA') return itens || l.descricao || 'Compra';
   if (l.tipo === 'DEPOSITO') return l.descricao || 'Pix pelo app';
   return l.descricao || ROTULO_TIPO_EXTRATO[l.tipo];
+}
+
+// ------------------------------------------------------------ Cantina (6B)
+
+export const ROTULO_STATUS_PEDIDO: Record<StatusPedido, string> = { CONFIRMADO: 'Aprovado', RECUSADO: 'Recusado', ESTORNADO: 'Estornado' };
+export const TOM_STATUS_PEDIDO: Record<StatusPedido, 'ok' | 'erro' | 'info'> = { CONFIRMADO: 'ok', RECUSADO: 'erro', ESTORNADO: 'info' };
+
+export const ROTULO_MODO: Record<ModoIdentificacao, string> = { CARTEIRINHA: 'Carteirinha', PIN: 'Sem carteirinha (PIN)', MANUAL: 'Venda manual' };
+
+export const ROTULO_PAPEL: Record<PapelEquipe, string> = { ADMIN: 'Administrador', OPERADOR: 'Operador de caixa', ESCOLA: 'Diretoria' };
+
+export const ROTULO_MOVIMENTO: Record<TipoMovimentoEstoque, string> = {
+  ENTRADA: 'Entrada',
+  VENDA: 'Venda',
+  ESTORNO: 'Estorno',
+  PERDA: 'Perda',
+  AJUSTE: 'Contagem',
+};
+
+export const ROTULO_FORMA_REEMBOLSO: Record<FormaReembolso, string> = { PIX: 'Pix', TRANSFERENCIA: 'Transferência', DINHEIRO: 'Dinheiro' };
+
+/** "+12", "−3": quantidade de um movimento de estoque com sinal. */
+export const quantidadeComSinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
+
+/**
+ * Mensagem da volta do OAuth do Mercado Pago (?mp=erro&motivo=CODIGO).
+ * Os códigos vêm da API (mercadopago.rotas.ts); o que não estiver aqui cai na genérica.
+ */
+export function mensagemRetornoMp(motivo: string | null): string {
+  switch (motivo) {
+    case 'AUTORIZACAO_NEGADA':
+      return 'A conexão foi cancelada na tela do Mercado Pago. Nada mudou.';
+    case 'MP_STATE_INVALIDO':
+      return 'O link de conexão expirou (vale 10 minutos). Clique em "Conectar" de novo.';
+    case 'MP_CONTA_EM_USO':
+      return 'Esta conta do Mercado Pago já está conectada a outra escola. Use a conta da cantina desta escola.';
+    case 'GATEWAY_INDISPONIVEL':
+      return 'O Mercado Pago não respondeu. Tente de novo em alguns minutos.';
+    default:
+      return 'Não foi possível conectar a conta do Mercado Pago. Tente de novo; se continuar, fale com o suporte do Lanchei.';
+  }
 }

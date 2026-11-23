@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { formatarCentavos, formatarDiaPorExtenso, type AlertaCantina, type ItemEstoque } from '@lanchei/shared';
 import { useSessao } from '../../compartilhado/sessao';
 import { useFuso, useResumo } from '../consultas';
-import { ModalEntradaEstoque } from '../compartilhado/ModalEntradaEstoque';
+import { ModalMovimentoEstoque } from '../compartilhado/ModalMovimentoEstoque';
 import { maiusculaInicial, ROTULO_MOTIVO } from '../textos';
 import { CabecalhoPagina, Carregando, cx, FaixaAlerta, MensagemErro } from '../ui';
 
@@ -169,7 +169,7 @@ export function InicioCantina() {
         </>
       )}
 
-      {entrada && <ModalEntradaEstoque produto={entrada} aoFechar={() => setEntrada(null)} />}
+      {entrada && <ModalMovimentoEstoque produto={entrada} tipo="ENTRADA" aoFechar={() => setEntrada(null)} />}
     </>
   );
 }

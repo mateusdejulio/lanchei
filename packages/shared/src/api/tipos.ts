@@ -296,3 +296,109 @@ export interface CarteirinhaParaImprimir {
   temFoto: boolean;
   qrConteudo: string;
 }
+
+// ------------------------------------------------------------ painel da Cantina (6B)
+
+/** GET /admin/pedidos (uma linha) */
+export interface PedidoNaLista {
+  id: number;
+  status: StatusPedido;
+  motivoRecusa: MotivoRecusa | null;
+  modoIdentificacao: ModoIdentificacao;
+  totalCentavos: number;
+  /** Na venda MANUAL, é quando a venda aconteceu. */
+  criadoEm: string;
+  aluno: { id: number; nome: string; turma: string | null };
+  operador: { id: number; nome: string };
+}
+/** GET /admin/pedidos/:id */
+export interface DetalhePedido extends PedidoNaLista {
+  itens: ItemPedido[];
+  observacao: string | null;
+  ocorridoEm: string | null;
+  estorno: { em: string; motivo: string | null; por: { id: number | null; nome: string | null } } | null;
+}
+
+/** GET /admin/categorias */
+export interface CategoriaAdmin {
+  id: number;
+  nome: string;
+  ativo: boolean;
+  qtdProdutosAtivos: number;
+}
+/** GET /admin/produtos */
+export interface ProdutoAdmin {
+  id: number;
+  nome: string;
+  categoria: { id: number; nome: string };
+  precoCentavos: number;
+  ativo: boolean;
+  controlaEstoque: boolean;
+  /** null = não controla estoque */
+  estoqueAtual: number | null;
+  estoqueMinimo: number | null;
+}
+
+export type TipoMovimentoEstoque = 'ENTRADA' | 'PERDA' | 'AJUSTE' | 'VENDA' | 'ESTORNO';
+/** GET /estoque/movimentos */
+export interface MovimentoEstoque {
+  id: number;
+  produto: { id: number; nome: string };
+  tipo: TipoMovimentoEstoque;
+  /** Com sinal: + entrou, - saiu. */
+  quantidade: number;
+  estoqueApos: number;
+  pedidoId: number | null;
+  motivo: string | null;
+  usuario: { id: number; nome: string } | null;
+  criadoEm: string;
+}
+
+export type PapelEquipe = 'ADMIN' | 'OPERADOR' | 'ESCOLA';
+/** GET /admin/usuarios */
+export interface MembroEquipe {
+  id: number;
+  nome: string;
+  email: string;
+  papel: PapelEquipe;
+  ativo: boolean;
+  ultimoLoginEm: string | null;
+}
+
+export type AgrupamentoVendas = 'dia' | 'produto' | 'categoria' | 'operador';
+/** GET /admin/relatorios/vendas */
+export interface RelatorioVendas {
+  de: string;
+  ate: string;
+  agrupar: AgrupamentoVendas;
+  totais: { totalCentavos: number; pedidos: number; ticketMedioCentavos: number };
+  /** quantidade: pedidos (dia/operador) ou unidades vendidas (produto/categoria). */
+  linhas: { chave: string | number; rotulo: string; totalCentavos: number; quantidade: number }[];
+}
+/** GET /admin/relatorios/depositos */
+export interface RelatorioDepositos {
+  de: string;
+  ate: string;
+  totais: { brutoCentavos: number; taxaCentavos: number; liquidoCentavos: number; quantidade: number };
+  devolvidos: { quantidade: number; centavos: number };
+  linhas: { data: string; brutoCentavos: number; taxaCentavos: number; liquidoCentavos: number; quantidade: number }[];
+}
+/** GET /admin/relatorios/saldos */
+export interface RelatorioSaldos {
+  totalCentavos: number;
+  contasComSaldo: number;
+  maiorSaldoCentavos: number;
+}
+
+/** GET /admin/mercadopago/status */
+export interface StatusMercadoPago {
+  conectado: boolean;
+  /** false = a plataforma ainda não tem as credenciais do app do Mercado Pago. */
+  configurado: boolean;
+  mpUserId?: string;
+  conectadoEm?: string;
+  tokenExpiraEm?: string;
+  expirando?: boolean;
+}
+
+export type FormaReembolso = 'PIX' | 'TRANSFERENCIA' | 'DINHEIRO';

@@ -359,7 +359,7 @@ export async function solicitarEncerramento(escolaId: number, alunoId: number, m
           matricula: a.matricula,
           motivo,
           solicitante,
-          link: link(urlPainel, `/painel/cantina/alunos/${alunoId}`),
+          link: link(urlPainel, `/painel/cantina/alunos/${alunoId}`, { aba: 'acoes' }),
         }),
       },
       'solicitacao-encerramento',

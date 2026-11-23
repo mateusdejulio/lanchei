@@ -11,6 +11,14 @@ import { PaginaEstoque } from './caixa/paginas/Estoque';
 import { LayoutPainel } from './painel/layout/LayoutPainel';
 import { SecaoEmBreve } from './painel/SecaoEmBreve';
 import { InicioCantina } from './painel/cantina/Inicio';
+import { VendasCantina } from './painel/cantina/Vendas';
+import { ProdutosCantina } from './painel/cantina/Produtos';
+import { EstoqueCantina } from './painel/cantina/Estoque';
+import { AlunosCantina } from './painel/cantina/Alunos';
+import { FichaAlunoCantina } from './painel/cantina/FichaAluno';
+import { RelatoriosCantina } from './painel/cantina/Relatorios';
+import { EquipeCantina } from './painel/cantina/Equipe';
+import { ConfiguracoesCantina } from './painel/cantina/Configuracoes';
 import { InicioEscola } from './painel/escola/Inicio';
 import { AlunosEscola } from './painel/escola/Alunos';
 import { FichaAlunoEscola } from './painel/escola/FichaAluno';
@@ -73,14 +81,15 @@ export const rotas: RouteObject[] = [
         ),
         children: [
           { index: true, element: <InicioCantina /> },
-          { path: 'vendas', element: <SecaoEmBreve titulo="Vendas" /> },
-          { path: 'produtos', element: <SecaoEmBreve titulo="Produtos" /> },
-          { path: 'estoque', element: <SecaoEmBreve titulo="Estoque" /> },
-          // "alunos/:id" é o link do e-mail "solicitação de encerramento".
-          { path: 'alunos/*', element: <SecaoEmBreve titulo="Alunos" /> },
-          { path: 'relatorios', element: <SecaoEmBreve titulo="Relatórios" /> },
-          { path: 'equipe', element: <SecaoEmBreve titulo="Equipe" /> },
-          { path: 'configuracoes', element: <SecaoEmBreve titulo="Configurações" /> },
+          { path: 'vendas', element: <VendasCantina /> },
+          { path: 'produtos', element: <ProdutosCantina /> },
+          { path: 'estoque', element: <EstoqueCantina /> },
+          { path: 'alunos', element: <AlunosCantina /> },
+          // Também é o link do e-mail "solicitação de encerramento" (abre em ?aba=acoes).
+          { path: 'alunos/:id', element: <FichaAlunoCantina /> },
+          { path: 'relatorios', element: <RelatoriosCantina /> },
+          { path: 'equipe', element: <EquipeCantina /> },
+          { path: 'configuracoes', element: <ConfiguracoesCantina /> },
           { path: '*', element: <Navigate to="/painel/cantina" replace /> },
         ],
       },
