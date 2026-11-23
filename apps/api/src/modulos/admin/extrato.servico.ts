@@ -102,20 +102,21 @@ export async function itensDosPedidos(pedidoIds: number[]) {
 // (data, origem, id): ordem total e estável, mesmo com duas linhas no mesmo milissegundo.
 const zCursor = z.tuple([z.string(), z.enum(['T', 'R']), z.number().int()]);
 
-export type FiltrosPagina = FiltrosExtrato & { limite: number; cursor?: string | undefined };
+export type FiltrosPagina = FiltrosExtrato & { limite: number; cursor?: string | undefined; impressao?: boolean | undefined };
 
 /** Painel (Cantina e Diretoria): a página do extrato + auditoria na abertura. */
 export async function extratoDoAluno(escolaId: number, alunoId: number, f: FiltrosPagina, ator: AtorUsuario) {
   const { contaId, timezone } = await contexto(escolaId, alunoId);
   if (!f.cursor) {
     // Só a abertura do histórico é auditada; a rolagem (páginas com cursor) não repete.
+    // Impressão para os responsáveis = exportação (vira PDF fora do sistema).
     await auditarUsuario(db, ator, {
       escolaId,
-      acao: 'HISTORICO_VISUALIZAR',
+      acao: f.impressao ? 'HISTORICO_EXPORTAR' : 'HISTORICO_VISUALIZAR',
       entidade: 'alunos',
       entidadeId: alunoId,
       alunoId,
-      depois: { de: f.de ?? null, ate: f.ate ?? null, tipo: f.tipo ?? null },
+      depois: { de: f.de ?? null, ate: f.ate ?? null, tipo: f.tipo ?? null, ...(f.impressao ? { formato: 'IMPRESSAO' } : {}) },
     });
   }
   return paginaDoExtrato(contaId, timezone, f);

@@ -196,6 +196,16 @@ describe('histórico do aluno', () => {
     expect(await db('auditoria_lanchei').where({ acao: 'HISTORICO_EXPORTAR', aluno_id: a.alunoId }).first()).toBeTruthy();
   });
 
+  it('impressão para os responsáveis (impressao=true) audita HISTORICO_EXPORTAR, não VISUALIZAR', async () => {
+    const a = await cenario();
+    const r = await diretoria.get(`/v1/admin/alunos/${a.alunoId}/extrato?impressao=true&de=2026-01-01&ate=2099-12-31`);
+    expect(r.status).toBe(200);
+    expect(r.body.itens.length).toBeGreaterThan(0);
+    const aud = await db('auditoria_lanchei').where({ aluno_id: a.alunoId }).whereIn('acao', ['HISTORICO_VISUALIZAR', 'HISTORICO_EXPORTAR']);
+    expect(aud.map((x: { acao: string }) => x.acao)).toEqual(['HISTORICO_EXPORTAR']);
+    expect(aud[0].depois).toMatchObject({ formato: 'IMPRESSAO', de: '2026-01-01' });
+  });
+
   it('aluno de outra escola → 404', async () => {
     const outro = await criarAluno(await criarEscola());
     expect((await cantina.get(`/v1/admin/alunos/${outro.alunoId}/extrato`)).status).toBe(404);

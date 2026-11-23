@@ -87,6 +87,9 @@ describe('lista, pendências e ficha', () => {
     expect(p.body.convitesVencidos).toBe(1);
     const ficha = await diretoria.get(`/v1/admin/alunos/${a.aluno.id}`);
     expect(ficha.body.convites[0].status).toBe('VENCIDO');
+    // Na lista: conta como vencido, não como pendente.
+    const item = (await diretoria.get('/v1/admin/alunos')).body.itens.find((x: { id: number }) => x.id === a.aluno.id);
+    expect(item).toMatchObject({ qtdConvitesPendentes: 0, qtdConvitesVencidos: 1 });
   });
 
   it('busca (nome ou matrícula) e paginação por cursor estável', async () => {

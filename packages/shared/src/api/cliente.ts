@@ -71,7 +71,10 @@ export function criarClienteApi(op: OpcoesCliente) {
     o.signal?.addEventListener('abort', cancelarExterno, { once: true });
 
     const headers: Record<string, string> = { Accept: 'application/json', 'X-Cliente': op.cliente };
-    if (o.corpo !== undefined) headers['Content-Type'] = 'application/json';
+    // FormData (upload de foto/CSV): o navegador monta o Content-Type com o
+    // "boundary" do multipart sozinho; se definirmos à mão, o servidor não lê.
+    const ehArquivo = typeof FormData !== 'undefined' && o.corpo instanceof FormData;
+    if (o.corpo !== undefined && !ehArquivo) headers['Content-Type'] = 'application/json';
     if (token && !o.semAutenticacao) headers.Authorization = `Bearer ${token}`;
     if (o.idempotencyKey) headers['Idempotency-Key'] = o.idempotencyKey;
 
@@ -79,7 +82,7 @@ export function criarClienteApi(op: OpcoesCliente) {
       return await fazerFetch(montarUrl(rota, o.query), {
         method: metodo,
         headers,
-        body: o.corpo === undefined ? undefined : JSON.stringify(o.corpo),
+        body: o.corpo === undefined ? undefined : ehArquivo ? (o.corpo as FormData) : JSON.stringify(o.corpo),
         credentials: 'same-origin', // o cookie do refresh vai junto (mesma origem)
         signal: controle.signal,
       });

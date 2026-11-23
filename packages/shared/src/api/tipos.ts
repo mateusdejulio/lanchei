@@ -191,3 +191,108 @@ export interface Notificacao {
   lida: boolean;
   criadoEm: string;
 }
+
+// ------------------------------------------------------------ painel (Cantina e Diretoria)
+export type StatusAluno = 'ATIVO' | 'INATIVO' | 'ENCERRADO';
+export type Pendencia = 'SEM_CARTEIRINHA' | 'SEM_FOTO' | 'SEM_RESPONSAVEL' | 'CONVITE_VENCIDO' | 'CONVITE_NAO_ENVIADO';
+
+/** GET /admin/escola */
+export interface DadosEscola {
+  id: number;
+  nome: string;
+  slug: string;
+  timezone: string;
+  depositoMinCentavos: number;
+  depositoMaxCentavos: number;
+  mercadoPagoConectado: boolean;
+}
+
+/** GET /admin/resumo (início da Cantina) */
+export interface AlertaCantina {
+  tipo: 'MP_DESCONECTADO' | 'MP_EXPIRANDO' | 'DEPOSITO_DEVOLVIDO' | 'DEPOSITO_VALOR_DIVERGENTE' | 'RECONCILIACAO' | 'ENCERRADO_COM_SALDO';
+  mensagem: string;
+  quantidade?: number;
+}
+export interface ResumoCantina {
+  data: string;
+  vendas: { totalCentavos: number; pedidos: number; ticketMedioCentavos: number };
+  depositos: { totalCentavos: number; quantidade: number };
+  recusasPorMotivo: { motivo: MotivoRecusa; quantidade: number }[];
+  estoqueBaixo: ItemEstoque[];
+  alertas: AlertaCantina[];
+}
+
+/** GET /admin/pendencias (início da Diretoria) */
+export interface PendenciasEscola {
+  alunosAtivos: number;
+  semCarteirinha: number;
+  semFoto: number;
+  semResponsavel: number;
+  convitesVencidos: number;
+  convitesNaoEnviados: number;
+}
+
+export interface Turma {
+  id: number;
+  nome: string;
+  anoLetivo: number;
+  ativo: boolean;
+  qtdAlunos: number;
+}
+
+/** GET /admin/alunos (uma linha da lista) */
+export interface AlunoNaLista {
+  id: number;
+  nome: string;
+  matricula: string;
+  turma: { id: number; nome: string } | null;
+  status: StatusAluno;
+  temFoto: boolean;
+  /** null = sem carteirinha viva */
+  carteirinha: StatusCarteirinha | null;
+  saldoCentavos: number;
+  qtdResponsaveis: number;
+  qtdConvitesPendentes: number;
+  /** Convites vencidos ainda não reenviados nem revogados. */
+  qtdConvitesVencidos: number;
+}
+
+export type StatusConvite = 'PENDENTE' | 'VENCIDO' | 'USADO' | 'REVOGADO';
+export interface ConviteResponsavel {
+  id: number;
+  email: string;
+  expiraEm: string;
+  enviadoEm: string | null;
+  status: StatusConvite;
+}
+
+/** GET /admin/alunos/:id. A Cantina recebe só a base (sem e-mails dos pais nem regras). */
+export interface FichaAlunoBase {
+  aluno: {
+    id: number;
+    nome: string;
+    matricula: string;
+    turma: { id: number; nome: string } | null;
+    status: StatusAluno;
+    temFoto: boolean;
+    criadoEm: string;
+    encerradoEm: string | null;
+  };
+  saldoCentavos: number;
+  carteirinha: { id: number; status: StatusCarteirinha; emitidaEm: string } | null;
+}
+export interface FichaAlunoEscola extends FichaAlunoBase {
+  regras: Regras & { temPin: boolean };
+  bloqueios: { categorias: { id: number; nome: string }[]; produtos: { id: number; nome: string }[] };
+  responsaveis: { id: number; nome: string; email: string; vinculadoEm: string }[];
+  convites: ConviteResponsavel[];
+}
+
+/** POST /admin/alunos/:id/carteirinhas e /admin/turmas/:id/carteirinhas (o QR só existe nesta resposta). */
+export interface CarteirinhaParaImprimir {
+  alunoId: number;
+  nome: string;
+  turma: string | null;
+  temFoto: boolean;
+  qrConteudo: string;
+}

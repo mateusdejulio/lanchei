@@ -7,10 +7,13 @@ interface Props {
   nome: string;
   tamanho: number;
   raio?: number;
+  /** Painel: 'admin'. */
+  origem?: 'caixa' | 'admin';
+  versao?: number;
 }
 
-export function FotoAluno({ alunoId, nome, tamanho, raio = 14 }: Props) {
-  const foto = useFotoAluno(alunoId);
+export function FotoAluno({ alunoId, nome, tamanho, raio = 14, origem = 'caixa', versao = 0 }: Props) {
+  const foto = useFotoAluno(alunoId, origem, versao);
   const estilo = { width: tamanho, height: tamanho, borderRadius: raio };
   if (foto.tipo === 'OK') {
     return <img src={foto.url} alt={`Foto de ${nome}`} style={estilo} className="shrink-0 object-cover" draggable={false} />;

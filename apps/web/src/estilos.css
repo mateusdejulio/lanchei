@@ -34,6 +34,14 @@
   --color-aviso-texto: #8a4b00;
   --color-orientacao-texto: #5c2a00;
   --color-modal-fundo: #3a423e;
+
+  /* Painel admin (canvas "Lanchei — Painel admin"). */
+  --color-diretoria: #1f5fbf; /* azul da Diretoria (logo, links) */
+  --color-diretoria-escuro: #16478f;
+  --color-diretoria-suave: #e5eefb; /* selo "Estorno" */
+  --color-erro-suave: #fde4e1; /* selos "Esgotado", "Recusada", "Bloqueada" */
+  --color-erro-texto: #8e1b12;
+  --color-alerta-texto: #5c3200; /* faixa de alerta do início da Cantina */
 }
 
 @layer base {
@@ -70,6 +78,77 @@
   :focus-visible {
     outline: 3px solid var(--color-marca);
     outline-offset: 2px;
+  }
+}
+
+/* O painel é para ler e copiar (e-mails, matrículas): ao contrário do caixa,
+   a seleção de texto fica ligada. */
+.painel {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Folha A4 da impressão. A margem do papel (10 mm) vem do @page; na tela,
+   o mesmo espaço vira padding, para a pré-visualização ficar igual ao papel. */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+.folha-a4 {
+  box-sizing: content-box;
+  width: 190mm;
+  min-height: 277mm;
+  padding: 10mm;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.15);
+  /* Sem isto, o navegador não imprime as cores de fundo (logo, selos). */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+/* Folha de carteirinhas: altura exata, para nunca "vazar" para outra página. */
+.folha-fixa {
+  height: 277mm;
+  overflow: hidden;
+}
+
+/* Faixas que rolam para o lado no celular (filtros, abas): o dedo rola,
+   a barra cinza não aparece. */
+.sem-barra {
+  scrollbar-width: none;
+}
+.sem-barra::-webkit-scrollbar {
+  display: none;
+}
+
+/* Impressão (carteirinhas e extrato para os responsáveis): só a área de
+   impressão vai para o papel; o app inteiro some. */
+@media print {
+  .folha-a4 {
+    padding: 0;
+    box-shadow: none;
+    min-height: 0;
+    break-after: page;
+  }
+  .folha-a4:last-child {
+    break-after: auto;
+  }
+  #raiz {
+    display: none !important;
+  }
+  /* A tela de impressão trava a rolagem do body; no papel, tudo flui. */
+  html,
+  body {
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .area-impressao {
+    position: static !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .nao-imprimir {
+    display: none !important;
   }
 }
 

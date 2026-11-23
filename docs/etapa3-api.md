@@ -142,7 +142,7 @@ Rate limit: login com **5 tentativas por 15 min** por e-mail + IP; esqueci-senha
 
 | Método | Rota | Body / Query | Descrição |
 |---|---|---|---|
-| GET | `/admin/alunos` | `?busca=&turmaId=&status=&limite=&cursor=` | Lista com `{ id, nome, matricula, turma, status, temFoto, carteirinha: status, saldoCentavos, qtdResponsaveis }` |
+| GET | `/admin/alunos` | `?busca=&turmaId=&status=&pendencia=&limite=&cursor=` | Lista com `{ id, nome, matricula, turma, status, temFoto, carteirinha: status, saldoCentavos, qtdResponsaveis, qtdConvitesPendentes, qtdConvitesVencidos }` |
 | POST | `/admin/alunos` | `{ nome, matricula, turmaId, emailsResponsaveis: string[] }` | Cria aluno + `regras_aluno` + conta, numa transação. Para cada e-mail, cria um convite e envia o código |
 | POST | `/admin/alunos/importar` | `multipart: arquivo CSV` + `?simular=true` | Importação em massa (`nome;matricula;turma;email_responsavel_1;email_responsavel_2`, UTF-8, `;`; `GET /admin/alunos/importar/modelo` baixa o modelo). Com `simular=true`, só valida e devolve o relatório de erros, sem gravar |
 | GET | `/admin/alunos/:id` | | Detalhe: dados, saldo, regras (só leitura), responsáveis vinculados, convites pendentes, carteirinha |
@@ -198,7 +198,7 @@ Rate limit: login com **5 tentativas por 15 min** por e-mail + IP; esqueci-senha
 | GET | `/admin/resumo` | `?data=AAAA-MM-DD` | Início da Cantina: `{ data, vendas, depositos, recusasPorMotivo, estoqueBaixo, alertas: [{ tipo, mensagem, quantidade? }] }` |
 | GET | `/admin/auditoria` | `?alunoId=&acao=&de=&ate=&limite=&cursor=` | (ADMIN, ESCOLA) Trilha de auditoria; cada perfil vê a sua parte. Itens: `{ id, acao, entidade, entidadeId, alunoId, ator: { tipo, id, nome }, antes, depois, criadoEm }` |
 | GET | `/admin/pendencias` | | (ESCOLA) Contagens do "o que falta fazer" (etapa6 §5.1) |
-| GET | `/admin/alunos/:id/extrato` | `?de=&ate=&tipo=&limite=&cursor=` | (ADMIN, ESCOLA) Ledger + compras recusadas (`tipo: RECUSADA`). Auditado |
+| GET | `/admin/alunos/:id/extrato` | `?de=&ate=&tipo=&limite=&cursor=&impressao=` | (ADMIN, ESCOLA) Ledger + compras recusadas (`tipo: RECUSADA`). Auditado na abertura (sem cursor): `HISTORICO_VISUALIZAR`, ou `HISTORICO_EXPORTAR` com `impressao=true` (página "Exportar para os responsáveis") |
 | GET | `/admin/alunos/:id/extrato.csv` | `?de=&ate=&tipo=` | (ADMIN, ESCOLA) CSV para Excel. Auditado |
 | POST | `/admin/alunos/:id/solicitar-encerramento` | `{ motivo }` | (ESCOLA) E-mail aos ADMIN da cantina + auditoria. `202` |
 

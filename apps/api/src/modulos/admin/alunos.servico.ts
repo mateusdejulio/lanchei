@@ -185,6 +185,11 @@ export async function listarAlunos(escolaId: number, f: FiltrosAlunos, agora = n
         '(SELECT COUNT(*) FROM convites_responsavel_lanchei cr WHERE cr.aluno_id = a.id AND cr.usado_em IS NULL AND cr.revogado_em IS NULL AND cr.expira_em > ?) AS qtd_convites_pendentes',
         [agora],
       ),
+      // Vencidos e ainda não reenviados/revogados: a lista mostra "Convite vencido" (canvas).
+      db.raw(
+        '(SELECT COUNT(*) FROM convites_responsavel_lanchei cr WHERE cr.aluno_id = a.id AND cr.usado_em IS NULL AND cr.revogado_em IS NULL AND cr.expira_em <= ?) AS qtd_convites_vencidos',
+        [agora],
+      ),
     );
 
   if (f.busca) {
@@ -206,6 +211,7 @@ export async function listarAlunos(escolaId: number, f: FiltrosAlunos, agora = n
   type Linha = {
     id: number; nome: string; matricula: string; status: string; turma_id: number | null; turma_nome: string | null;
     saldo_centavos: number; tem_foto: number; carteirinha_status: string | null; qtd_responsaveis: number; qtd_convites_pendentes: number;
+    qtd_convites_vencidos: number;
   };
   const { itens, proximoCursor } = paginar((await q) as Linha[], f.limite, (u) => [u.nome, u.id]);
   return {
@@ -220,6 +226,7 @@ export async function listarAlunos(escolaId: number, f: FiltrosAlunos, agora = n
       saldoCentavos: a.saldo_centavos,
       qtdResponsaveis: Number(a.qtd_responsaveis),
       qtdConvitesPendentes: Number(a.qtd_convites_pendentes),
+      qtdConvitesVencidos: Number(a.qtd_convites_vencidos),
     })),
     proximoCursor,
   };

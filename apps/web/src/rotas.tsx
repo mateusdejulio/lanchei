@@ -1,14 +1,19 @@
 // Rotas do app web (caixa + painel). A API serve este app em "/" (produção);
 // o app dos pais fica em "/app" (outro projeto).
 import type { ReactNode } from 'react';
-import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { AREA_DO_PAPEL, type Papel } from '@lanchei/shared';
 import { useSessao } from './compartilhado/sessao';
 import { PaginaLogin } from './compartilhado/paginas/Login';
 import { PaginaDefinirSenha, PaginaEsqueciSenha } from './compartilhado/paginas/Senha';
 import { PaginaCaixa } from './caixa/paginas/Caixa';
 import { PaginaEstoque } from './caixa/paginas/Estoque';
-import { PainelEmBreve } from './painel/PainelEmBreve';
+import { LayoutPainel } from './painel/layout/LayoutPainel';
+import { SecaoEmBreve } from './painel/SecaoEmBreve';
+import { InicioCantina } from './painel/cantina/Inicio';
+import { InicioEscola } from './painel/escola/Inicio';
+import { AlunosEscola } from './painel/escola/Alunos';
+import { FichaAlunoEscola } from './painel/escola/FichaAluno';
 
 /** Só deixa passar quem está logado com um dos papéis; os outros vão para a própria área. */
 function Protegida({ papeis, children }: { papeis: Papel[]; children: ReactNode }) {
@@ -31,7 +36,8 @@ function Inicio() {
   return <Navigate to={usuario ? AREA_DO_PAPEL[usuario.papel] : '/login'} replace />;
 }
 
-export const roteador = createBrowserRouter([
+/** Exportadas para os testes montarem um roteador em memória. */
+export const rotas: RouteObject[] = [
   {
     element: <Outlet />,
     children: [
@@ -57,15 +63,63 @@ export const roteador = createBrowserRouter([
           </Protegida>
         ),
       },
+      // Painel da Cantina (ADMIN). Etapa 6.
       {
-        path: '/painel/*',
+        path: '/painel/cantina',
         element: (
-          <Protegida papeis={['ADMIN', 'ESCOLA', 'SUPERADMIN']}>
-            <PainelEmBreve />
+          <Protegida papeis={['ADMIN']}>
+            <LayoutPainel area="cantina" />
           </Protegida>
         ),
+        children: [
+          { index: true, element: <InicioCantina /> },
+          { path: 'vendas', element: <SecaoEmBreve titulo="Vendas" /> },
+          { path: 'produtos', element: <SecaoEmBreve titulo="Produtos" /> },
+          { path: 'estoque', element: <SecaoEmBreve titulo="Estoque" /> },
+          // "alunos/:id" é o link do e-mail "solicitação de encerramento".
+          { path: 'alunos/*', element: <SecaoEmBreve titulo="Alunos" /> },
+          { path: 'relatorios', element: <SecaoEmBreve titulo="Relatórios" /> },
+          { path: 'equipe', element: <SecaoEmBreve titulo="Equipe" /> },
+          { path: 'configuracoes', element: <SecaoEmBreve titulo="Configurações" /> },
+          { path: '*', element: <Navigate to="/painel/cantina" replace /> },
+        ],
+      },
+      // Painel da Diretoria (ESCOLA).
+      {
+        path: '/painel/escola',
+        element: (
+          <Protegida papeis={['ESCOLA']}>
+            <LayoutPainel area="escola" />
+          </Protegida>
+        ),
+        children: [
+          { index: true, element: <InicioEscola /> },
+          { path: 'alunos', element: <AlunosEscola /> },
+          { path: 'alunos/:id', element: <FichaAlunoEscola /> },
+          { path: 'importar', element: <SecaoEmBreve titulo="Importar planilha" /> },
+          { path: 'turmas', element: <SecaoEmBreve titulo="Turmas" /> },
+          { path: 'carteirinhas', element: <SecaoEmBreve titulo="Carteirinhas" /> },
+          { path: 'equipe', element: <SecaoEmBreve titulo="Equipe" /> },
+          { path: 'dados', element: <SecaoEmBreve titulo="Dados da escola" /> },
+          { path: '*', element: <Navigate to="/painel/escola" replace /> },
+        ],
+      },
+      // Plataforma (SUPERADMIN).
+      {
+        path: '/painel/plataforma',
+        element: (
+          <Protegida papeis={['SUPERADMIN']}>
+            <LayoutPainel area="plataforma" />
+          </Protegida>
+        ),
+        children: [
+          { index: true, element: <SecaoEmBreve titulo="Escolas" /> },
+          { path: '*', element: <Navigate to="/painel/plataforma" replace /> },
+        ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-]);
+];
+
+export const roteador = createBrowserRouter(rotas);

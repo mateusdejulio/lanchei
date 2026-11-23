@@ -86,6 +86,18 @@ describe('requisições', () => {
     expect(await api.get('/v1/vazio')).toBeUndefined();
   });
 
+  it('FormData (upload) vai como está, sem Content-Type (o navegador põe o boundary)', async () => {
+    const s = servidorFalso();
+    const api = criarClienteApi({ cliente: 'web', fetch: s.fetchFalso });
+    api.definirSessao({ accessToken: 't1' });
+    const form = new FormData();
+    form.append('foto', new Blob(['x'], { type: 'image/jpeg' }), 'foto.jpg');
+    await api.put('/v1/admin/alunos/1/foto', form);
+    const { init } = s.chamadas.at(-1)!;
+    expect(init.body).toBe(form);
+    expect(init.headers).not.toHaveProperty('Content-Type');
+  });
+
   it('erro da API vira ErroApi com codigo/mensagem/detalhes; corpo que não é JSON vira ERRO_SERVIDOR', async () => {
     const f = vi.fn(async (url: string | URL | Request) =>
       String(url).includes('html') ? new Response('<html>Bad Gateway</html>', { status: 502 }) : json(422, { erro: { codigo: 'COMPRA_RECUSADA', mensagem: 'Saldo insuficiente.', detalhes: { motivo: 'SALDO_INSUFICIENTE' } } }),

@@ -202,7 +202,11 @@ rotasAdmin.get('/alunos/:id/foto', cantinaOuDiretoria, async (req, res) => {
 
 rotasAdmin.get('/alunos/:id/extrato', cantinaOuDiretoria, async (req, res) => {
   const u = usuarioDoPainel(req);
-  const f = filtrosExtrato.extend({ limite: zLimite, cursor: z.string().max(500).optional() }).parse(req.query);
+  // impressao=true: o painel está montando a página "Exportar para os responsáveis"
+  // (A4, salvar como PDF). A auditoria registra EXPORTAR, não só VISUALIZAR.
+  const f = filtrosExtrato
+    .extend({ limite: zLimite, cursor: z.string().max(500).optional(), impressao: zBool.default(false) })
+    .parse(req.query);
   res.json(await extratoDoAluno(u.escolaId, zId.parse(req.params.id), f, u));
 });
 

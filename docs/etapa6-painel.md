@@ -158,3 +158,26 @@ painel/
 ## 9. Testes desta etapa
 - API: permissões (matriz completa), extrato com auditoria, importação CSV (válido, linha com erro, matrícula duplicada, turma nova, `simular`), emissão em lote (revoga as anteriores na mesma transação).
 - Web: `CampoDinheiro` (vírgula, colar valor, limites), redirecionamento por papel após o login, impressão das carteirinhas (8 por folha, QR legível; testar lendo o PDF impresso com o próprio caixa).
+
+## 10. Implementação
+
+A etapa foi dividida em três partes, cada uma com parada para conferência:
+- **6A (✅ pronta):** layout responsivo, início da Cantina, Diretoria (início, alunos, novo aluno, ficha com todas as abas, emissão e impressão da carteirinha) e o histórico compartilhado com exportação.
+- **6B:** o resto da Cantina (vendas, produtos, estoque, alunos com ajuste e encerramento, relatórios, equipe, configurações, `CampoDinheiro`).
+- **6C:** o resto da Diretoria (importar planilha, turmas, carteirinhas em lote, equipe, dados da escola) e a Plataforma.
+
+Até a sua parte chegar, as seções do menu mostram "em breve".
+
+### Decisões da 6A
+- **Visual:** segue o canvas "Lanchei — Painel admin" (4 telas). O início da Diretoria, as abas Responsáveis/Carteirinha/Regras e as impressões não estão no canvas e seguem os mesmos tokens (`apps/web/src/estilos.css`, seção "Painel admin").
+- **Responsivo só com CSS** (`sm:` = 640 px, `lg:` = 1024 px). Até 1023 px o menu lateral fica recolhido em ícones; abaixo de 640 px vira barra inferior com 4 itens + "Mais", e as tabelas viram cartões. No celular, o título da página vai para a barra do topo (`useDefinirTitulo`).
+- **Filtros e aba na URL** (`?pendencia=SEM_FOTO`, `?aba=responsaveis`): os cartões do início abrem a lista já filtrada, e o "voltar" do navegador funciona.
+- **Lista de alunos com as iniciais, não a foto:** cada foto baixada é auditada (`FOTO_VISUALIZAR`, dado de menor), e 50 fotos por página encheriam a auditoria sem necessidade. A foto aparece na ficha e na carteirinha impressa.
+- **"Convite vencido" na lista:** a resposta de `GET /admin/alunos` ganhou `qtdConvitesVencidos`.
+- **Aba "Dados" na ficha** (5ª aba, fora do canvas): editar nome/matrícula/turma, inativar/reativar e "Solicitar encerramento à cantina".
+- **Histórico:** o servidor audita cada abertura, então o front não recarrega sozinho (sem `refetchOnWindowFocus`). Recarrega só quando o filtro muda. A página "Exportar para os responsáveis" busca o período inteiro com `impressao=true` (auditoria `HISTORICO_EXPORTAR`, não `VISUALIZAR`) e sai pelo `window.print()` (salvar como PDF).
+- **Impressão por cima do painel, não numa rota:** o conteúdo do QR só existe na resposta da emissão. Uma rota (`/imprimir`) o guardaria no `history.state`, que sobrevive ao recarregar a página. A área de impressão fica fora do `#raiz`, e o CSS `@media print` esconde o app inteiro.
+- **QR:** `qrcode` 1.5.4 calcula os módulos (nível M) e o painel desenha um SVG próprio (vetorial, `crispEdges`), com 33 mm no cartão de 85,6 × 54 mm. A folha tem 2 × 4 cartões com linhas de corte. `@page` define o A4 com 10 mm de margem, e `print-color-adjust: exact` imprime as cores.
+- **Conferido de ponta a ponta:** a carteirinha emitida no painel foi impressa (pré-visualização num Edge sem tela), o QR da tela foi lido pelo ZXing e o caixa identificou o aluno.
+- **Foto:** `<input type="file">` (no celular, oferece câmera ou galeria); o servidor recorta em quadrado. O cliente HTTP do `packages/shared` passou a aceitar `FormData`.
+- **Dados de demonstração:** o `db:demo` cria também os 5 colegas da lista do canvas, cada um com uma pendência. Rodar de novo numa escola de demonstração já existente só completa os que faltam.
