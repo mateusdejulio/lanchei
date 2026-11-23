@@ -60,8 +60,9 @@ export interface FiltrosAlunos {
 }
 
 /** Lista de alunos paginada por cursor ("Carregar mais"). */
-export const useAlunos = (f: FiltrosAlunos) =>
+export const useAlunos = (f: FiltrosAlunos, habilitado = true) =>
   useInfiniteQuery({
+    enabled: habilitado,
     queryKey: [...chavesPainel.alunos, f],
     queryFn: ({ pageParam, signal }) =>
       api.get<Pagina<AlunoNaLista>>('/v1/admin/alunos', { query: { ...f, cursor: pageParam, limite: 50 }, signal }),

@@ -164,9 +164,9 @@ painel/
 A etapa foi dividida em três partes, cada uma com parada para conferência:
 - **6A (✅ pronta):** layout responsivo, início da Cantina, Diretoria (início, alunos, novo aluno, ficha com todas as abas, emissão e impressão da carteirinha) e o histórico compartilhado com exportação.
 - **6B (✅ pronta):** o resto da Cantina (vendas, produtos, estoque, alunos com ajuste e encerramento, relatórios, equipe, configurações, `CampoDinheiro`).
-- **6C:** o resto da Diretoria (importar planilha, turmas, carteirinhas em lote, equipe, dados da escola) e a Plataforma.
+- **6C (✅ pronta):** o resto da Diretoria (importar planilha, turmas, carteirinhas em lote, equipe, dados da escola) e a Plataforma.
 
-Até a sua parte chegar, as seções do menu mostram "em breve".
+Com as três partes prontas, todas as seções do menu funcionam (o componente "em breve" foi removido).
 
 ### Decisões da 6A
 - **Visual:** segue o canvas "Lanchei — Painel admin" (4 telas). O início da Diretoria, as abas Responsáveis/Carteirinha/Regras e as impressões não estão no canvas e seguem os mesmos tokens (`apps/web/src/estilos.css`, seção "Painel admin").
@@ -193,3 +193,12 @@ Até a sua parte chegar, as seções do menu mostram "em breve".
 - **Relatórios:** gráfico de barras horizontais feito com CSS (uma série, uma cor, sem biblioteca), com no máximo 15 barras e o valor escrito ao lado. A tabela embaixo tem todas as linhas e o total. "Baixar CSV" usa `?formato=csv` da API; o CSV de saldos é auditado (`SALDOS_EXPORTAR`) e a tela avisa.
 - **Equipe:** convidar (nome, e-mail, papel Operador/Administrador), editar e desativar. A pessoa não pode mudar o próprio papel nem se desativar (a API também barra).
 - **Configurações:** a volta do OAuth do Mercado Pago (`?mp=conectado` ou `?mp=erro&motivo=`) vira mensagem em português, e a URL é limpa para recarregar não repetir a mensagem. Mínimo e máximo de depósito usam o `CampoDinheiro` com os limites da API (R$ 1,00 a R$ 5.000,00).
+
+### Decisões da 6C
+- **Equipe:** um componente só para os dois perfis (`painel/compartilhado/Equipe.tsx`). A Cantina escolhe entre Operador e Administrador. A Diretoria só tem o papel ESCOLA, e o convite nem mostra a escolha.
+- **Dados da escola:** nome e fuso. O fuso sai de uma lista curta dos fusos do Brasil, com os estados (`painel/fusos.ts`), e a tela mostra a hora atual no fuso escolhido. Um fuso fora da lista, se já estiver salvo, continua aparecendo.
+- **Turmas:** botões por ano letivo (o atual sempre aparece). "Mover alunos" faz a virada de ano: todos de uma vez ou escolhendo um a um. O destino sugere primeiro as turmas do ano seguinte e nunca oferece a própria turma nem turma desativada.
+- **Carteirinhas em lote:** a tela mostra, por turma, quem está sem carteirinha (o mesmo critério da API: aluno ativo sem carteirinha viva) e avisa quem vai sair sem foto (com as iniciais no cartão). A emissão abre direto a mesma impressão da emissão individual (8 por folha).
+- **Importar planilha:** assistente em 3 passos. O arquivo fica guardado no navegador entre "conferir" (`?simular=true`) e "importar", então o que é importado é exatamente o que foi conferido. Os erros aparecem agrupados pela linha do Excel. Se algo mudar entre a simulação e a importação (por exemplo, alguém cadastrou uma das matrículas), a API devolve o relatório novo (422 `IMPORTACAO_COM_ERROS`) e a tela volta para a conferência com ele.
+- **Plataforma:** lista de escolas com a equipe de cada perfil ("ninguém ainda" em destaque). "Nova escola" gera o identificador a partir do nome ("Colégio São José" → `colegio-sao-jose`), e dá para editá-lo. Cada escola tem "Convidar cantina", "Convidar diretoria", renomear e desativar. Desativar pede confirmação, e a equipe sai em até 15 minutos (o tempo de vida do token de acesso).
+- **Superadmin para testar localmente:** a demonstração NÃO cria superadmin, porque rodar `db:demo` em produção criaria um com senha conhecida. Para testar a Plataforma, use `npm run db:superadmin -w apps/api -- --nome "..." --email ... --senha "..."` no banco local.

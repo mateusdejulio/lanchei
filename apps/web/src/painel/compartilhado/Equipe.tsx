@@ -1,11 +1,14 @@
-// Equipe da Cantina (etapa6 §4.7): administradores e operadores de caixa.
+// Equipe do painel (etapa6 §4.7 e §5.6). Cada perfil cuida da PRÓPRIA equipe:
+//   Cantina   → administradores e operadores de caixa;
+//   Diretoria → só usuários da diretoria (papel ESCOLA).
+// A API confere isso de novo (PAPEIS_GERENCIAVEIS); a tela só não oferece o que não pode.
 // "Convidar" cria o usuário e manda um e-mail para a pessoa definir a senha
 // (o link vale 72 h). Ninguém é excluído: desativa-se (o histórico de vendas
 // aponta para quem vendeu). Desativar ou mudar o papel derruba as sessões
 // abertas da pessoa. A API não deixa ninguém desativar a si mesmo.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { formatarDataHoraCurta, type MembroEquipe } from '@lanchei/shared';
+import { formatarDataHoraCurta, type MembroEquipe, type PapelEquipe } from '@lanchei/shared';
 import { api } from '../../compartilhado/api';
 import { useSessao } from '../../compartilhado/sessao';
 import { Modal } from '../../compartilhado/ui/Modal';
@@ -13,13 +16,19 @@ import { chavesCantina, useEquipe, useFuso } from '../consultas';
 import { ROTULO_PAPEL } from '../textos';
 import { CabecalhoPagina, Carregando, cx, MensagemErro, MensagemOk, Selo } from '../ui';
 
-type PapelCantina = 'ADMIN' | 'OPERADOR';
-const PAPEIS: { valor: PapelCantina; descricao: string }[] = [
+export interface OpcaoPapel {
+  valor: PapelEquipe;
+  descricao: string;
+}
+
+/** Cantina: o primeiro da lista é o padrão do convite. */
+export const PAPEIS_CANTINA: OpcaoPapel[] = [
   { valor: 'OPERADOR', descricao: 'Usa o caixa e o estoque do caixa.' },
   { valor: 'ADMIN', descricao: 'Tudo do operador + este painel (vendas, produtos, relatórios, equipe).' },
 ];
+export const PAPEIS_DIRETORIA: OpcaoPapel[] = [{ valor: 'ESCOLA', descricao: 'Alunos, turmas, carteirinhas e responsáveis.' }];
 
-export function EquipeCantina() {
+export function EquipePainel({ papeis }: { papeis: OpcaoPapel[] }) {
   const fuso = useFuso();
   const equipe = useEquipe();
   const { usuario } = useSessao();
@@ -65,18 +74,26 @@ export function EquipeCantina() {
       )}
 
       {editando && (
-        <ModalMembro membro={editando === 'novo' ? null : editando} ehVoce={editando !== 'novo' && editando.id === usuario?.id} aoFechar={() => setEditando(null)} aoConcluir={setAviso} />
+        <ModalMembro papeis={papeis} membro={editando === 'novo' ? null : editando} ehVoce={editando !== 'novo' && editando.id === usuario?.id} aoFechar={() => setEditando(null)} aoConcluir={setAviso} />
       )}
     </>
   );
 }
 
-function ModalMembro({ membro, ehVoce, aoFechar, aoConcluir }: { membro: MembroEquipe | null; ehVoce: boolean; aoFechar: () => void; aoConcluir: (m: string) => void }) {
+function ModalMembro({
+  papeis,
+  membro,
+  ehVoce,
+  aoFechar,
+  aoConcluir,
+}: {
+  papeis: OpcaoPapel[];
+  membro: MembroEquipe | null; ehVoce: boolean; aoFechar: () => void; aoConcluir: (m: string) => void }) {
   const qc = useQueryClient();
   const novo = membro === null;
   const [nome, setNome] = useState(membro?.nome ?? '');
   const [email, setEmail] = useState('');
-  const [papel, setPapel] = useState<PapelCantina>((membro?.papel as PapelCantina | undefined) ?? 'OPERADOR');
+  const [papel, setPapel] = useState<PapelEquipe>(membro?.papel ?? papeis[0]!.valor);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -121,9 +138,11 @@ function ModalMembro({ membro, ehVoce, aoFechar, aoConcluir }: { membro: MembroE
         ) : (
           <p className="m-0 text-[15px] text-texto-2">{membro.email}</p>
         )}
+        {/* Um papel só (Diretoria): não há o que escolher. */}
+        {papeis.length > 1 && (
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={ehVoce}>
           <legend className="mb-1 p-0 text-[13px] font-bold text-texto-2">Papel{ehVoce && ' (você não pode mudar o seu)'}</legend>
-          {PAPEIS.map((p) => (
+          {papeis.map((p) => (
             <label key={p.valor} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 ${papel === p.valor ? 'border-texto' : 'border-borda-2'}`}>
               <input type="radio" name="papel" checked={papel === p.valor} onChange={() => setPapel(p.valor)} className="mt-1 size-4 accent-texto" />
               <span className="flex flex-col">
@@ -133,6 +152,7 @@ function ModalMembro({ membro, ehVoce, aoFechar, aoConcluir }: { membro: MembroE
             </label>
           ))}
         </fieldset>
+        )}
         {erro !== null && <MensagemErro erro={erro} />}
         <div className="flex flex-wrap justify-between gap-2">
           {!novo && !ehVoce ? (

@@ -9,7 +9,6 @@ import { PaginaDefinirSenha, PaginaEsqueciSenha } from './compartilhado/paginas/
 import { PaginaCaixa } from './caixa/paginas/Caixa';
 import { PaginaEstoque } from './caixa/paginas/Estoque';
 import { LayoutPainel } from './painel/layout/LayoutPainel';
-import { SecaoEmBreve } from './painel/SecaoEmBreve';
 import { InicioCantina } from './painel/cantina/Inicio';
 import { VendasCantina } from './painel/cantina/Vendas';
 import { ProdutosCantina } from './painel/cantina/Produtos';
@@ -17,11 +16,16 @@ import { EstoqueCantina } from './painel/cantina/Estoque';
 import { AlunosCantina } from './painel/cantina/Alunos';
 import { FichaAlunoCantina } from './painel/cantina/FichaAluno';
 import { RelatoriosCantina } from './painel/cantina/Relatorios';
-import { EquipeCantina } from './painel/cantina/Equipe';
+import { EquipePainel, PAPEIS_CANTINA, PAPEIS_DIRETORIA } from './painel/compartilhado/Equipe';
 import { ConfiguracoesCantina } from './painel/cantina/Configuracoes';
 import { InicioEscola } from './painel/escola/Inicio';
 import { AlunosEscola } from './painel/escola/Alunos';
 import { FichaAlunoEscola } from './painel/escola/FichaAluno';
+import { ImportarCsv } from './painel/escola/ImportarCsv';
+import { TurmasEscola } from './painel/escola/Turmas';
+import { CarteirinhasEscola } from './painel/escola/Carteirinhas';
+import { DadosDaEscola } from './painel/escola/DadosEscola';
+import { EscolasPlataforma } from './painel/plataforma/Escolas';
 
 /** Só deixa passar quem está logado com um dos papéis; os outros vão para a própria área. */
 function Protegida({ papeis, children }: { papeis: Papel[]; children: ReactNode }) {
@@ -88,7 +92,7 @@ export const rotas: RouteObject[] = [
           // Também é o link do e-mail "solicitação de encerramento" (abre em ?aba=acoes).
           { path: 'alunos/:id', element: <FichaAlunoCantina /> },
           { path: 'relatorios', element: <RelatoriosCantina /> },
-          { path: 'equipe', element: <EquipeCantina /> },
+          { path: 'equipe', element: <EquipePainel papeis={PAPEIS_CANTINA} /> },
           { path: 'configuracoes', element: <ConfiguracoesCantina /> },
           { path: '*', element: <Navigate to="/painel/cantina" replace /> },
         ],
@@ -105,11 +109,11 @@ export const rotas: RouteObject[] = [
           { index: true, element: <InicioEscola /> },
           { path: 'alunos', element: <AlunosEscola /> },
           { path: 'alunos/:id', element: <FichaAlunoEscola /> },
-          { path: 'importar', element: <SecaoEmBreve titulo="Importar planilha" /> },
-          { path: 'turmas', element: <SecaoEmBreve titulo="Turmas" /> },
-          { path: 'carteirinhas', element: <SecaoEmBreve titulo="Carteirinhas" /> },
-          { path: 'equipe', element: <SecaoEmBreve titulo="Equipe" /> },
-          { path: 'dados', element: <SecaoEmBreve titulo="Dados da escola" /> },
+          { path: 'importar', element: <ImportarCsv /> },
+          { path: 'turmas', element: <TurmasEscola /> },
+          { path: 'carteirinhas', element: <CarteirinhasEscola /> },
+          { path: 'equipe', element: <EquipePainel papeis={PAPEIS_DIRETORIA} /> },
+          { path: 'dados', element: <DadosDaEscola /> },
           { path: '*', element: <Navigate to="/painel/escola" replace /> },
         ],
       },
@@ -122,7 +126,7 @@ export const rotas: RouteObject[] = [
           </Protegida>
         ),
         children: [
-          { index: true, element: <SecaoEmBreve titulo="Escolas" /> },
+          { index: true, element: <EscolasPlataforma /> },
           { path: '*', element: <Navigate to="/painel/plataforma" replace /> },
         ],
       },

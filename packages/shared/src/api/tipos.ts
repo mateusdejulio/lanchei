@@ -402,3 +402,35 @@ export interface StatusMercadoPago {
 }
 
 export type FormaReembolso = 'PIX' | 'TRANSFERENCIA' | 'DINHEIRO';
+
+// ------------------------------------------------------------ Diretoria e Plataforma (6C)
+
+/** POST /admin/alunos/importar?simular=true (e detalhes do 422 IMPORTACAO_COM_ERROS) */
+export interface RelatorioImportacao {
+  totalLinhas: number;
+  validos: number;
+  /** linha = linha do arquivo (o cabeçalho é a 1), como a secretaria vê no Excel. */
+  erros: { linha: number; campo: string; mensagem: string }[];
+  /** Turmas do ano letivo atual que não existem e serão criadas. */
+  turmasNovas: string[];
+}
+/** POST /admin/alunos/importar (de verdade) */
+export interface ResultadoImportacao {
+  importados: number;
+  turmasCriadas: string[];
+  convitesCriados: number;
+}
+
+/** GET /plataforma/escolas */
+export interface EscolaPlataforma {
+  id: number;
+  nome: string;
+  slug: string;
+  timezone: string;
+  depositoMinCentavos: number;
+  depositoMaxCentavos: number;
+  ativo: boolean;
+  criadoEm: string;
+  /** Usuários ATIVOS de cada perfil (0 = falta convidar). */
+  equipe: { admin: number; escola: number };
+}
